@@ -1,0 +1,49 @@
+name: Smart Contracts CI
+
+on:
+  push:
+    branches: ["main", "master"]
+  pull_request:
+
+jobs:
+  test-and-security:
+    runs-on: ubuntu-latest
+    env:
+      MAINNET_RPC_URL: ${{ secrets.MAINNET_RPC_URL }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: nightly
+
+      - name: Show Foundry Version
+        run: |
+          forge --version
+
+      - name: Compile Contracts
+        run: |
+          forge build
+
+      - name: Run Tests
+        run: |
+          forge test -vv
+
+      - name: Generate Gas Report
+        run: |
+          forge test --gas-report > gas-report.txt
+
+      - name: Upload Gas Report Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gas-report
+          path: gas-report.txt
+
+      - name: Run Slither Analysis
+        uses: crytic/slither-action@v0.4.1
+        with:
+          target: .
+          fail-on: none
